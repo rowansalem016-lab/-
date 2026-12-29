@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f766e">
+<title>مصروفاتي</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f1f5f4;color:#1e293b;padding-bottom:70px}
+header{background:#0f766e;color:#fff;padding:16px;text-align:center}
+header h1{margin:0;font-size:20px}
+#bal{font-size:28px;font-weight:bold;margin-top:6px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.card{background:#fff;border-radius:12px;padding:10px;text-align:center;box-shadow:0 1px 3px #0002}
+.card b{display:block;font-size:17px;margin-top:4px}
+form{background:#fff;margin:0 12px 12px;padding:12px;border-radius:12px;display:grid;gap:8px}
+input,select,button{font-size:16px;padding:10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit}
+button{background:#0f766e;color:#fff;border:0}
+ul{list-style:none;margin:0 12px;padding:0}
+li{background:#fff;margin-bottom:6px;padding:10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+li small{color:#64748b;display:block}
+li span.x{color:#dc2626;cursor:pointer;margin-inline-start:10px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #cbd5e1}
+nav button{flex:1;background:none;color:#475569;border:0;border-radius:0;padding:14px 4px;font-size:14px}
+nav button.on{color:#0f766e;font-weight:bold;border-top:3px solid #0f766e}
+</style>
+</head>
+<body>
+<header><h1>مصروفاتي</h1><div>الرصيد المتاح</div><div id="bal">0 ج.م</div></header>
+<div class="cards" id="cards"></div>
+<form id="f">
+<select id="type">
+<option value="expense">مصروف</option>
+<option value="income">دخل</option>
+<option value="saving">تحويش</option>
+<option value="invest">استثمار</option>
+</select>
+<input id="amt" type="number" step="0.01" min="0" placeholder="المبلغ بالجنيه" required>
+<input id="note" placeholder="ملاحظة (مثلا: أكل، مواصلات، ذهب)">
+<input id="date" type="date">
+<button>إضافة</button>
+</form>
+<ul id="list"></ul>
+<nav id="nav"></nav>
+<script>
+const N={all:'الكل',expense:'مصروفات',income:'دخل',saving:'تحويش',invest:'استثمار'};
+let data=JSON.parse(localStorage.getItem('tx')||'[]'),tab='all';
+const fmt=n=>n.toLocaleString('ar-EG',{maximumFractionDigits:2})+' ج.م';
+const sum=t=>data.filter(x=>x.type===t).reduce((a,b)=>a+b.amt,0);
+date.value=new Date().toISOString().slice(0,10);
+function render(){
+ localStorage.setItem('tx',JSON.stringify(data));
+ const i=sum('income'),e=sum('expense'),s=sum('saving'),v=sum('invest');
+ bal.textContent=fmt(i-e-s-v);
+ cards.innerHTML=[['دخل',i],['مصروفات',e],['تحويش',s],['استثمار',v]].map(c=>`<div class="card">${c[0]}<b>${fmt(c[1])}</b></div>`).join('');
+ nav.innerHTML=Object.keys(N).map(k=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${N[k]}</button>`).join('');
+ const rows=data.map((x,idx)=>({...x,idx})).filter(x=>tab==='all'||x.type===tab).sort((a,b)=>b.date.localeCompare(a.date));
+ list.innerHTML=rows.map(x=>`<li><div>${N[x.type==='expense'?'expense':x.type]}<small>${x.note||''} · ${x.date}</small></div><div><b>${fmt(x.amt)}</b><span class="x" onclick="del(${x.idx})">✕</span></div></li>`).join('')||'<li>لسه مفيش حاجة</li>';
+}
+function del(i){if(confirm('تمسحي العملية دي؟')){data.splice(i,1);render()}}
+f.onsubmit=ev=>{ev.preventDefault();data.push({type:type.value,amt:parseFloat(amt.value),note:note.value,date:date.value});amt.value='';note.value='';render()};
+render();
+</script>
+</body>
+</html>
